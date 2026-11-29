@@ -131,9 +131,16 @@
 .grid-mode .item-card-tags { display: flex; justify-content: flex-end; gap: 4px; flex-wrap: wrap; max-width: 57%; }
 .grid-mode .card-tag { font-size: .6875rem; }
 
-/* A light inspector with a botanical identity and a scannable model checklist. */
+/* A distinct sage inspector keeps the selected item separate from the library.
+   White content surfaces preserve contrast for long prompts and skill instructions. */
 .library-layout.has-detail { grid-template-columns: minmax(0, 1fr) minmax(320px, 32%); gap: 26px; }
-.detail-panel { border-color: #dfe5d7; padding-left: 25px; background: #fafbf8; }
+.detail-panel {
+    background: #dce8d0;
+    border: 1px solid #a6bc93;
+    border-radius: 18px;
+    padding: 24px;
+    box-shadow: 0 6px 24px #304b2210;
+}
 .detail-top .detail-identity { display: flex; gap: 12px; align-items: center; }
 .detail-top > div:last-child { flex-shrink: 0; }
 .detail-illustration { width: 56px; height: 58px; display: grid; place-items: center; background: #e6eedb; border-radius: 12px; }
@@ -143,7 +150,7 @@
 .detail-model-summary { margin-top: 16px; gap: 7px; }
 .detail-buttons { margin: 22px 0; }
 .detail-content { background: #fff; color: #263321; border-color: #d3dbca; font-size: .8125rem; line-height: 1.8; }
-.detail-section { border-color: #e0e6d8; }
+.detail-section { border-color: #b9cda8; }
 .detail-section h3 { font-size: .9375rem; color: #283a21; }
 .detail-collection { color: #3d5133; }
 .tag-chip { background: #ede5f3; border: 0; color: #5c476f; font-size: .75rem; padding: 5px 9px; }
@@ -210,7 +217,7 @@
 }
 @media (max-width: 1000px) and (min-width: 761px) {
     .library-layout.has-detail { grid-template-columns: 1fr; }
-    .detail-panel { background: #fff; padding: 25px; }
+    .detail-panel { padding: 25px; }
     .grid-mode .item-info { flex-direction: column; }
     .grid-mode .item-meta { margin-left: 0; }
     .grid-mode .item-footer { flex-direction: column; align-items: flex-start; }
@@ -244,7 +251,7 @@
     .grid-mode .item-meta { margin-left: 61px; }
     .grid-mode .item-footer { display: flex; }
     .grid-mode .item-card-tags { max-width: 57%; }
-    .detail-panel { background: #fafbf8; padding: 25px 22px 40px; }
+    .detail-panel { padding: 25px 22px 40px; border: 0; border-radius: 0; box-shadow: none; }
     .detail-panel h2 { font-size: 1.7rem; }
     .detail-content { font-size: .875rem; }
     .detail-top .detail-identity { gap: 12px; }

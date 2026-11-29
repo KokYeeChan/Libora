@@ -131,11 +131,11 @@
 .grid-mode .item-card-tags { display: flex; justify-content: flex-end; gap: 4px; flex-wrap: wrap; max-width: 57%; }
 .grid-mode .card-tag { font-size: .6875rem; }
 
-/* A distinct sage inspector keeps the selected item separate from the library.
+/* A distinct light-blue inspector keeps the selected item separate from the library.
    White content surfaces preserve contrast for long prompts and skill instructions. */
 .library-layout.has-detail { grid-template-columns: minmax(0, 1fr) minmax(320px, 32%); gap: 26px; }
 .detail-panel {
-    background: #dce8d0;
+    background: #ADD8E6;
     border: 1px solid #a6bc93;
     border-radius: 18px;
     padding: 24px;

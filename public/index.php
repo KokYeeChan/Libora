@@ -7,13 +7,14 @@ require dirname(__DIR__) . '/app/bootstrap.php';
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="theme-color" content="#101113">
+        <meta name="theme-color" content="#eaf0e2">
         <meta name="description" content="Your personal library of AI prompts and skills. Save what works. Find it when it matters.">
         <title>
             Libora — Your prompt & skill library
         </title>
         <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="assets/app.css">
+        <link rel="stylesheet" href="assets/sage.css">
         <script src="assets/app.js" defer>
         </script>
     </head>
@@ -33,7 +34,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
             <div class="auth-main">
                 <a class="brand" href="./" aria-label="Libora home">
                     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-                        <path d="M16 8C12 3 5 4 3 5v22c4-2 9-2 13 1 4-3 9-3 13-1V5c-2-1-9-2-13 3Zm0 0v20"/>
+                        <path d="M14 14C4 16 2 9 4 3c7-1 12 3 10 11Zm4 0C16 6 21 2 28 3c2 7-2 12-10 11Zm-4 4C16 26 11 30 4 29c-2-7 2-12 10-11Zm4 0c8-2 12 3 10 11-7 1-12-3-10-11Z"/>
                     </svg>
                     Libora
                     <span class="brand-period">
@@ -229,7 +230,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
             <aside id="sidebar" class="sidebar" aria-label="Main navigation">
                 <a class="brand" href="./">
                     <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-                        <path d="M16 8C12 3 5 4 3 5v22c4-2 9-2 13 1 4-3 9-3 13-1V5c-2-1-9-2-13 3Zm0 0v20"/>
+                        <path d="M14 14C4 16 2 9 4 3c7-1 12 3 10 11Zm4 0C16 6 21 2 28 3c2 7-2 12-10 11Zm-4 4C16 26 11 30 4 29c-2-7 2-12 10-11Zm4 0c8-2 12 3 10 11-7 1-12-3-10-11Z"/>
                     </svg>
                     Libora
                     <span class="brand-period">
@@ -436,11 +437,11 @@ require dirname(__DIR__) . '/app/bootstrap.php';
                                 </select>
                             </label>
                             <div class="view-toggle" role="group" aria-label="Library layout">
-                                <button id="list-view" class="icon-button active" aria-label="List view" aria-pressed="true">
+                                <button id="list-view" class="icon-button" aria-label="List view" aria-pressed="false">
                                     <span data-icon="list">
                                     </span>
                                 </button>
-                                <button id="grid-view" class="icon-button" aria-label="Grid view" aria-pressed="false">
+                                <button id="grid-view" class="icon-button active" aria-label="Grid view" aria-pressed="true">
                                     <span data-icon="grid">
                                     </span>
                                 </button>

@@ -8,7 +8,7 @@ const state = {
     csrf: '', user: null, items: [], collections: [],
     model_names: ['GPT', 'Claude', 'Gemini', 'Llama', 'Mistral'],
     view: 'library', collectionId: null, type: 'all', selectedId: null,
-    authMode: 'login', layout: 'list', pendingConfirmation: null,
+    authMode: 'login', layout: 'grid', pendingConfirmation: null,
 };
 let toastTimer;
 let lastDetailTrigger;
@@ -28,6 +28,10 @@ const iconPaths = {
     trash: ['M3 6h18', 'M9 6V3h6v3', 'm5 6 1 15h12l1-15', 'M10 10v7', 'M14 10v7'],
     list: ['M8 5h13', 'M8 12h13', 'M8 19h13', 'M3 5h.01', 'M3 12h.01', 'M3 19h.01'],
     grid: ['M3 3h7v7H3V3Z', 'M14 3h7v7h-7V3Z', 'M3 14h7v7H3v-7Z', 'M14 14h7v7h-7v-7Z'],
+    leaf: ['M4 20C3 10 9 3 21 3c0 12-7 18-17 17Z', 'M4 20 17 7'],
+    petals: ['M11 11C3 12 2 7 3 3c5-1 9 1 8 8Z', 'M13 11c-1-7 3-9 8-8 1 5-1 9-8 8Z', 'M11 13c1 7-3 9-8 8-1-5 1-9 8-8Z', 'M13 13c7-1 9 3 8 8-5 1-9-1-8-8Z'],
+    diamond: ['m12 2 10 10-10 10L2 12 12 2Z', 'm12 2 0 20', 'M2 12h20'],
+    arches: ['M2 11a10 10 0 0 1 20 0H2Z', 'M2 22a10 10 0 0 1 20 0H2Z'],
 };
 
 function icon(name) {
@@ -278,6 +282,7 @@ function renderItems() {
     list.replaceChildren();
     items.forEach(item => {
         const row = element('article', `item-row${state.selectedId === item.id ? ' selected' : ''}`);
+        row.dataset.type = item.type;
         const star = actionButton('', `item-favorite${item.favorite ? ' is-favorite' : ''}`, async event => {
             event.stopPropagation();
             star.disabled = true;
@@ -287,7 +292,8 @@ function renderItems() {
         star.setAttribute('aria-label', `${item.favorite ? 'Unfavorite' : 'Favorite'} ${item.title}`);
         star.setAttribute('aria-pressed', String(item.favorite));
         const info = element('div', 'item-info');
-        const itemIcon = element('span', 'item-icon'); itemIcon.append(icon(item.type));
+        const itemIcon = element('span', 'item-icon');
+        itemIcon.append(icon(item.type === 'skill' ? 'diamond' : item.id % 2 ? 'leaf' : 'petals'));
         const text = element('div', 'item-title-wrap');
         const title = actionButton(item.title, 'item-title-button', event => { event.stopPropagation(); selectItem(item.id, title); });
         title.setAttribute('aria-expanded', String(state.selectedId === item.id));
@@ -296,12 +302,18 @@ function renderItems() {
         info.append(itemIcon, text);
         const meta = element('div', 'item-meta');
         const badge = element('span', 'type-badge', item.type === 'skill' ? 'Skill' : 'Prompt');
+        // Cards expose the type above the title; list mode keeps it in metadata.
+        text.prepend(badge.cloneNode(true));
         const models = element('div', 'model-chips');
         item.models.forEach(model => models.append(element('span', 'model-chip', model)));
         meta.append(badge, models);
         const collection = element('div', 'item-collection');
         collection.append(icon('folder'), element('span', '', collectionName(item.collection_id)));
-        row.append(star, info, meta, collection);
+        const footer = element('div', 'item-footer');
+        const tags = element('div', 'item-card-tags');
+        item.tags.slice(0, 3).forEach(tag => tags.append(element('span', 'card-tag', tag)));
+        footer.append(collection, tags);
+        row.append(star, info, meta, footer);
         row.addEventListener('click', () => selectItem(item.id, title));
         list.append(row);
     });
@@ -353,7 +365,12 @@ function renderDetail() {
     }
     if (!item) return;
     const top = element('div', 'detail-top');
+    panel.dataset.type = item.type;
     const badge = element('span', 'type-badge'); badge.append(icon(item.type), document.createTextNode(item.type === 'skill' ? 'Skill' : 'Prompt'));
+    const identity = element('div', 'detail-identity');
+    const illustration = element('span', 'detail-illustration');
+    illustration.append(icon(item.type === 'skill' ? 'diamond' : 'leaf'));
+    identity.append(illustration, badge);
     const actions = element('div');
     const star = actionButton('', `icon-button item-favorite${item.favorite ? ' is-favorite' : ''}`, async () => {
         star.disabled = true;
@@ -364,7 +381,7 @@ function renderDetail() {
     star.setAttribute('aria-pressed', String(item.favorite));
     const close = actionButton('', 'icon-button', closeDetail, 'close');
     close.id = 'detail-close'; close.setAttribute('aria-label', 'Close item details');
-    actions.append(star, close); top.append(badge, actions);
+    actions.append(star, close); top.append(identity, actions);
     const buttons = element('div', 'detail-buttons');
     buttons.append(actionButton('Copy content', 'button primary', () => copyContent(item), 'copy'), actionButton('Edit', 'button secondary', () => openItemEditor(item), 'edit'));
     const content = detailSection(item.type === 'skill' ? 'Skill instructions' : 'Prompt content');
@@ -396,7 +413,9 @@ function renderDetail() {
     const remove = actionButton('Delete item', 'detail-delete', () => confirmDelete('Delete item?', `“${item.title}” will be permanently deleted from your library.`, async () => {
         applyLibrary(await api('delete_item', { id: item.id })); toast('Item deleted.');
     }), 'trash');
-    panel.append(top, element('h2', '', item.title), element('p', 'detail-description', item.description), buttons, content, collection, tags, models, element('p', 'detail-date', dateText), remove);
+    const modelSummary = element('div', 'model-chips detail-model-summary');
+    item.models.forEach(model => modelSummary.append(element('span', 'model-chip', model)));
+    panel.append(top, element('h2', '', item.title), element('p', 'detail-description', item.description), modelSummary, buttons, content, collection, tags, models, element('p', 'detail-date', dateText), remove);
 }
 
 function closeDetail() {
@@ -618,6 +637,7 @@ document.addEventListener('keydown', event => {
 
 async function start() {
     closeSidebar();
+    setLayout(state.layout);
     try {
         const session = await api('session');
         $('#setup-notice').hidden = session.configured;

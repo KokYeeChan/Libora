@@ -1,6 +1,6 @@
 # Libora
 
-A personal AI prompt and skill library, using the Obsidian design: graphite surfaces, lime accents, a searchable library, and an item inspector.
+A personal AI prompt and skill library, using the Sage design: warm white surfaces, soft green navigation, forest-green actions, lavender skill labels, a spacious card library, and an item inspector.
 
 ## Features
 
@@ -22,6 +22,7 @@ HTML, CSS, plain JavaScript, PHP, and MySQL/MariaDB. No frontend framework, pack
 app/                     PHP validation, database, session and security helpers
 public/                  The only web-accessible application directory
   assets/app.css         All application styling
+  assets/sage.css        Sage cards, palette, and responsive presentation
   assets/app.js          All browser behavior
   api.php                JSON API
   index.php              HTML shell

@@ -1,0 +1,8 @@
+/config.local.php
+/.env
+/.runtime/
+/output/
+*.log
+*.sql.gz
+/.DS_Store
+/.vscode/

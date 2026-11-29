@@ -1,0 +1,38 @@
+name: PHP and JavaScript checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_DATABASE: libora_ci
+          MYSQL_USER: libora_ci
+          MYSQL_PASSWORD: ci-only-password
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, curl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check PHP syntax
+        run: find app public scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Check JavaScript syntax
+        run: node --check public/assets/app.js
+      - name: Configure isolated CI database
+        run: php tests/configure-ci.php
+      - name: Start local test server
+        run: php -S 127.0.0.1:8088 -t public > /tmp/libora-server.log 2>&1 &
+      - name: Integration and security checks
+        run: php tests/integration.php http://127.0.0.1:8088

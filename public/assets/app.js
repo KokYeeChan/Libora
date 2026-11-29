@@ -7,6 +7,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const state = {
     csrf: '', user: null, items: [], collections: [],
     model_names: ['GPT', 'Claude', 'Gemini', 'Llama', 'Mistral'],
+    model_catalog: [], editorModels: [],
     view: 'library', collectionId: null, type: 'all', selectedId: null,
     authMode: 'login', layout: 'grid', pendingConfirmation: null,
 };
@@ -14,6 +15,7 @@ let toastTimer;
 let lastDetailTrigger;
 
 const iconPaths = {
+    settings: ['M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z', 'M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1 1-3Z'],
     library: ['m12 3 9 5-9 5-9-5 9-5Z', 'm3 12 9 5 9-5', 'm3 16 9 5 9-5'],
     star: ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z'],
     folder: ['M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7Z'],
@@ -110,6 +112,7 @@ function applyLibrary(data) {
     state.items = data.items;
     state.collections = data.collections;
     state.model_names = data.model_names;
+    state.model_catalog = data.model_catalog;
     if (state.selectedId && !state.items.some(item => item.id === state.selectedId)) state.selectedId = null;
     render();
 }
@@ -118,6 +121,9 @@ function clearAccount() {
     state.user = null;
     state.items = [];
     state.collections = [];
+    state.model_catalog = [];
+    state.model_names = [];
+    state.editorModels = [];
     state.selectedId = null;
     state.collectionId = null;
     state.view = 'library';
@@ -127,8 +133,14 @@ function clearAccount() {
     $('#detail-panel').replaceChildren();
     $('#collections-grid').replaceChildren();
     $('#collection-nav').replaceChildren();
+    $('#settings-models').replaceChildren();
+    $('#settings-collections').replaceChildren();
+    $('#model-options').replaceChildren();
+    $('#item-model-picker').replaceChildren();
+    $('#model-filter').replaceChildren(new Option('All models', ''));
     $('#item-form').reset();
     $('#collection-form').reset();
+    $('#model-form').reset();
     $('#search').value = '';
     $('#model-filter').value = '';
     $('#tag-filter').replaceChildren(new Option('All tags', ''));
@@ -228,16 +240,26 @@ function render() {
         if (state.collectionId === collection.id) button.setAttribute('aria-current', 'page');
         nav.append(button);
     }
-    const heading = state.collectionId ? collectionName(state.collectionId) : state.view === 'favorites' ? 'Favorites' : state.view === 'collections' ? 'Collections' : 'Library';
+    const heading = state.collectionId ? collectionName(state.collectionId) : state.view === 'favorites' ? 'Favorites' : state.view === 'collections' ? 'Collections' : state.view === 'settings' ? 'Settings' : 'Library';
     $('#page-title').replaceChildren(document.createTextNode(heading), element('span', 'heading-dot', '.'));
     document.title = `${heading} — Libora`;
     $('#page-description').textContent = state.view === 'collections' ? 'A place for everything. A little more room to think.' : state.view === 'favorites' ? 'The tried, the trusted, and the worth-keeping.' : state.collectionId ? 'Prompts and skills that belong together.' : 'Your saved prompts and skills, ready when you are.';
+    if (state.view === 'settings') $('#page-description').textContent = 'Your models. Your collections. A library that fits you.';
     $('#collection-actions').hidden = !state.collectionId;
     const collectionsView = state.view === 'collections';
-    $('#library-controls').hidden = collectionsView;
-    $('#list-toolbar').hidden = collectionsView;
-    $('#library-layout').hidden = collectionsView;
+    const settingsView = state.view === 'settings';
+    $('#library-controls').hidden = collectionsView || settingsView;
+    $('#list-toolbar').hidden = collectionsView || settingsView;
+    $('#library-layout').hidden = collectionsView || settingsView;
     $('#collections-grid').hidden = !collectionsView;
+    $('#settings-panel').hidden = !settingsView;
+    const previousModel = $('#model-filter').value;
+    $('#model-filter').replaceChildren(new Option('All models', ''), ...state.model_names.map(name => new Option(name, name)));
+    if (state.model_names.includes(previousModel)) $('#model-filter').value = previousModel;
+    if (settingsView) {
+        renderSettings();
+        return;
+    }
     if (collectionsView) {
         renderCollections();
         return;
@@ -266,6 +288,54 @@ function renderCollections() {
     const plus = element('span'); plus.append(icon('plus'));
     add.append(plus, element('h2', '', 'New collection'), element('p', '', 'Give your ideas a home.'));
     grid.append(add);
+}
+
+function renderSettings() {
+    $('#item-total').textContent = `${state.model_catalog.length} models · ${state.collections.length} collections`;
+    const query = $('#search').value.trim().toLocaleLowerCase();
+    for (const kind of ['models', 'collections']) {
+        const list = $(`#settings-${kind}`);
+        list.replaceChildren();
+        const records = kind === 'models' ? state.model_catalog : state.collections;
+        const filtered = records.filter(record => record.name.toLocaleLowerCase().includes(query));
+        for (const record of filtered) {
+            const count = state.items.filter(item => kind === 'models' ? item.models.includes(record.name) : item.collection_id === record.id).length;
+            const row = element('div', 'settings-row');
+            const label = element('div', 'settings-row-label');
+            label.append(element('strong', '', record.name), element('small', '', `${count} saved item${count === 1 ? '' : 's'}`));
+            const actions = element('div', 'settings-row-actions');
+            const edit = actionButton('', 'icon-button', () => kind === 'models' ? openModelEditor(record) : openCollectionEditor(record), 'edit');
+            edit.setAttribute('aria-label', `Rename ${kind === 'models' ? 'model' : 'collection'} ${record.name}`);
+            const remove = actionButton('', 'icon-button danger', () => {
+                if (kind === 'collections') return removeCollection(record);
+                confirmDelete('Delete model?', `Remove “${record.name}” from your model list? Models used by saved items must be removed from those items first.`, async () => {
+                    applyLibrary(await api('delete_model', { id: record.id })); toast('Model removed.');
+                });
+            }, 'trash');
+            remove.setAttribute('aria-label', `Delete ${kind === 'models' ? 'model' : 'collection'} ${record.name}`);
+            actions.append(edit, remove); row.append(label, actions); list.append(row);
+        }
+        if (!filtered.length) list.append(element('p', 'settings-empty muted', query ? 'No matches for this search.' : kind === 'models' ? 'Add your first model to get started.' : 'Add a collection to organize your library.'));
+    }
+}
+
+function openModelEditor(model = null) {
+    $('#model-form').reset();
+    showError('#model-error');
+    $('#model-heading').textContent = model ? 'Rename model' : 'Add model';
+    $('#model-id').value = model?.id || '';
+    $('#model-name').value = model?.name || '';
+    $('#model-dialog').showModal();
+    $('#model-name').focus();
+}
+
+function removeCollection(collection) {
+    confirmDelete('Delete collection?', `“${collection.name}” will be removed. Its prompts and skills will stay in your library as Unfiled.`, async () => {
+        const data = await api('delete_collection', { id: collection.id });
+        state.collectionId = null; state.selectedId = null;
+        if (state.view !== 'settings') state.view = 'collections';
+        applyLibrary(data); toast('Collection deleted. Your items are safe.');
+    });
 }
 
 function renderItems() {
@@ -401,7 +471,7 @@ function renderDetail() {
     modelHeading.className = 'model-heading';
     modelHeading.append(element('small', '', `${item.models.length}/5 · max 5`));
     const checks = element('div', 'model-checks');
-    state.model_names.forEach(model => {
+    item.models.forEach(model => {
         const selected = item.models.includes(model);
         const check = element('span', `model-check${selected ? ' checked' : ''}`, model);
         check.setAttribute('aria-label', `${model}: ${selected ? 'compatible' : 'not selected'}`);
@@ -453,21 +523,33 @@ function openItemEditor(item = null) {
     collections.value = String(item?.collection_id || state.collectionId || '');
     $('#item-tags').value = item?.tags.join(', ') || '';
     $('#item-favorite').checked = item?.favorite || false;
-    const options = $('#model-options'); options.replaceChildren();
-    state.model_names.forEach(model => {
-        const label = element('label', 'model-option');
-        const input = element('input'); input.type = 'checkbox'; input.name = 'models'; input.value = model;
-        input.checked = item?.models.includes(model) || false;
-        input.addEventListener('change', updateModelCount);
-        label.append(input, document.createTextNode(model)); options.append(label);
-    });
+    state.editorModels = [...(item?.models || [])];
     updateModelCount();
     $('#item-dialog').showModal();
     $('#item-title').focus();
 }
 
 function updateModelCount() {
-    $('#model-counter').textContent = `${$$('input[name="models"]:checked').length}/5`;
+    const selected = state.editorModels;
+    const picker = $('#item-model-picker');
+    picker.replaceChildren(new Option(selected.length === 5 ? '5 models selected — remove one to change' : state.model_names.length ? 'Choose a model…' : 'Add models in Settings first', ''));
+    state.model_names.forEach(name => {
+        const option = new Option(name, name);
+        option.disabled = selected.includes(name) || selected.length >= 5;
+        picker.append(option);
+    });
+    picker.disabled = selected.length >= 5 || !state.model_names.length;
+    $('#model-counter').textContent = `${selected.length}/5`;
+    const chips = $('#model-options'); chips.replaceChildren();
+    selected.forEach(name => {
+        const remove = actionButton(name, 'selected-model-chip', () => {
+            state.editorModels = state.editorModels.filter(value => value !== name);
+            updateModelCount(); $('#item-model-picker').focus();
+        });
+        remove.append(icon('close'));
+        remove.setAttribute('aria-label', `Remove ${name}`);
+        chips.append(remove);
+    });
 }
 
 function openCollectionEditor(collection = null) {
@@ -537,20 +619,36 @@ $('#logout').addEventListener('click', async () => {
 });
 $$('[data-view]').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
 $$('[data-type]').forEach(button => button.addEventListener('click', () => { state.type = button.dataset.type; renderItems(); }));
-$('#search').addEventListener('input', () => { if (state.view === 'collections') renderCollections(); else renderItems(); });
+$('#search').addEventListener('input', () => { if (state.view === 'settings') renderSettings(); else if (state.view === 'collections') renderCollections(); else renderItems(); });
 for (const id of ['model-filter', 'tag-filter', 'sort']) $(`#${id}`).addEventListener('change', renderItems);
 $('#clear-filters').addEventListener('click', () => { resetFilters(); renderItems(); });
 $('#new-item').addEventListener('click', () => openItemEditor());
 $('#empty-new').addEventListener('click', () => openItemEditor());
 $('#add-collection').addEventListener('click', () => openCollectionEditor());
+$('#settings-add-collection').addEventListener('click', () => openCollectionEditor());
+$('#settings-add-model').addEventListener('click', () => openModelEditor());
+$('#item-model-picker').addEventListener('change', event => {
+    const name = event.target.value;
+    if (name && state.editorModels.length < 5 && !state.editorModels.includes(name)) {
+        state.editorModels.push(name);
+    }
+    updateModelCount();
+});
+$('#model-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('button[type="submit"]', event.currentTarget); button.disabled = true;
+    showError('#model-error');
+    try {
+        const body = { name: $('#model-name').value };
+        if ($('#model-id').value) body.id = Number($('#model-id').value);
+        applyLibrary(await api('save_model', body));
+        $('#model-dialog').close(); toast('Model list updated.');
+    } catch (error) { showError('#model-error', error.message); }
+    finally { button.disabled = false; }
+});
 $('#rename-collection').addEventListener('click', () => openCollectionEditor(state.collections.find(collection => collection.id === state.collectionId)));
 $('#delete-collection').addEventListener('click', () => {
-    const id = state.collectionId;
-    confirmDelete('Delete collection?', `“${collectionName(id)}” will be removed. Its prompts and skills will stay in your library as Unfiled.`, async () => {
-        const data = await api('delete_collection', { id });
-        state.collectionId = null; state.selectedId = null; state.view = 'collections';
-        applyLibrary(data); toast('Collection deleted. Your items are safe.');
-    });
+    removeCollection(state.collections.find(collection => collection.id === state.collectionId));
 });
 $('#list-view').addEventListener('click', () => setLayout('list'));
 $('#grid-view').addEventListener('click', () => setLayout('grid'));
@@ -560,7 +658,7 @@ $('#item-form').addEventListener('submit', async event => {
     const button = $('#save-item'); button.disabled = true;
     showError('#item-error');
     try {
-        const models = $$('input[name="models"]:checked').map(input => input.value);
+        const models = [...state.editorModels];
         if (!models.length || models.length > 5) throw new Error('Select between 1 and 5 compatible models.');
         const tags = $('#item-tags').value.split(',').map(tag => tag.trim()).filter(Boolean);
         if (tags.length > 10 || tags.some(tag => [...tag].length > 30)) throw new Error('Use up to 10 tags, with at most 30 characters each.');
@@ -610,7 +708,7 @@ $('#menu-toggle').addEventListener('click', () => {
 $('#sidebar-backdrop').addEventListener('click', closeSidebar);
 window.matchMedia('(max-width: 760px)').addEventListener('change', () => {
     closeSidebar();
-    if (state.user) renderItems();
+    if (state.user) render();
 });
 document.addEventListener('keydown', event => {
     if (event.key === 'Tab' && $('#sidebar').classList.contains('open')) {

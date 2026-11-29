@@ -8,7 +8,8 @@ A personal AI prompt and skill library, using the Sage design: warm white surfac
 - Create, edit, copy, delete, and favorite prompts and skills.
 - Create and rename collections; deleting a collection preserves its items as Unfiled.
 - Up to ten tags per item, search across saved content, model/tag/type filters, sorting, and list/grid layouts.
-- Choose one to five compatible model families: GPT, Claude, Gemini, Llama, and Mistral.
+- Choose one to five compatible models from a dropdown; selected models appear as removable chips.
+- Manage personal models and collections in Settings. Add names such as GPT-6.2 Sol or Gemini Carbon; rename a model to update its saved-item references. Models still in use cannot be deleted.
 - Responsive desktop, tablet, and phone layouts, with keyboard navigation and accessible dialogs.
 - Six editable starter examples for every new account.
 
@@ -23,6 +24,7 @@ app/                     PHP validation, database, session and security helpers
 public/                  The only web-accessible application directory
   assets/app.css         All application styling
   assets/sage.css        Sage cards, palette, and responsive presentation
+  assets/settings.css    Personal catalogs and the model dropdown
   assets/app.js          All browser behavior
   api.php                JSON API
   index.php              HTML shell
@@ -40,6 +42,8 @@ Use PHP 8.4 or newer for production, with PDO MySQL, mbstring, and session exten
 Your local app is deployed at **http://127.0.0.1/libora/**.
 
 Your database configuration lives in `config.local.php`, outside Apache's document root. Never move the project root or that configuration into `htdocs`.
+
+When updating an existing installation, run `scripts/migrate.php` before redeploying the public assets. The personal model catalog migration adds tables and backfills the original five choices for existing accounts; it does not change existing prompt or skill selections. Migrations are recorded so deleted choices are not reintroduced on later deployments.
 
 For a fresh installation using an existing database:
 

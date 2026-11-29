@@ -79,18 +79,29 @@ try {
     // Every lookup and mutation includes the authenticated user's ID. Never trust
     // an owner supplied by the client, including collection relationships.
     if ($action === 'save_item') {
-        $values = validateItem($body, $userId);
-        if (isset($body['id'])) {
-            $id = positiveId($body['id']);
-            ownedItem($id, $userId);
-            $statement = $pdo->prepare('UPDATE items SET title = ?, type = ?, description = ?, content = ?, tags = ?, models = ?, favorite = ?, collection_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?');
-            $statement->execute([...$values, $id, $userId]);
-        } else {
-            $statement = $pdo->prepare('INSERT INTO items (title, type, description, content, tags, models, favorite, collection_id, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
-            $statement->execute([...$values, $userId]);
-            $id = (int) $pdo->lastInsertId();
-        }
+        $id = userTransaction($userId, static function (PDO $pdo) use ($body, $userId): int {
+            $values = validateItem($body, $userId);
+            if (isset($body['id'])) {
+                $id = positiveId($body['id']);
+                ownedItem($id, $userId);
+                $statement = $pdo->prepare('UPDATE items SET title = ?, type = ?, description = ?, content = ?, tags = ?, models = ?, favorite = ?, collection_id = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?');
+                $statement->execute([...$values, $id, $userId]);
+            } else {
+                $statement = $pdo->prepare('INSERT INTO items (title, type, description, content, tags, models, favorite, collection_id, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+                $statement->execute([...$values, $userId]);
+                $id = (int) $pdo->lastInsertId();
+            }
+            return $id;
+        });
         respond([...libraryData($userId), 'saved_id' => $id]);
+    }
+    if ($action === 'save_model') {
+        saveModel($body, $userId);
+        respond(libraryData($userId));
+    }
+    if ($action === 'delete_model') {
+        deleteModel($body, $userId);
+        respond(libraryData($userId));
     }
     if ($action === 'favorite') {
         $id = positiveId($body['id'] ?? null);

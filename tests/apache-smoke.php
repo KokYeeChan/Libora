@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit;
 $base = 'http://127.0.0.1/libora/';
 $checks = 0;
-foreach (['' => 200, 'assets/app.css' => 200, 'assets/sage.css' => 200, 'assets/app.js' => 200, 'assets/favicon.svg' => 200,
+foreach (['' => 200, 'assets/app.css' => 200, 'assets/sage.css' => 200, 'assets/settings.css' => 200, 'assets/app.js' => 200, 'assets/favicon.svg' => 200,
     'config.local.php' => 404, 'config.example.php' => 404, '.git/config' => 404,
     'app/bootstrap.php' => 404, 'database/schema.sql' => 404, 'tests/integration.php' => 404,
     'scripts/setup.php' => 404, 'api.php?action=library' => 401,

@@ -1,0 +1,33 @@
+/* Personal model and collection settings share Sage's existing form controls. */
+.settings-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.settings-card { min-width: 0; background: #fff; border: 1px solid #d4dfcc; border-radius: 16px; padding: 24px; }
+.settings-card-heading { display: flex; justify-content: space-between; align-items: start; gap: 18px; margin-bottom: 22px; }
+.settings-card h2 { font-size: 1.3rem; letter-spacing: -.4px; }
+.settings-card-heading p { color: #64715c; font-size: .875rem; line-height: 1.7; margin-top: 7px; }
+.settings-card-heading .button { flex-shrink: 0; }
+.settings-list { margin-bottom: 18px; }
+.settings-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid #e1e8db; }
+.settings-row-label { min-width: 0; }
+.settings-row-label strong { display: block; overflow-wrap: anywhere; font-size: .9375rem; font-weight: 600; }
+.settings-row-label small { display: block; font-size: .75rem; color: #6b775f; margin-top: 3px; }
+.settings-row-actions { display: flex; gap: 3px; flex-shrink: 0; }
+.settings-row-actions .danger { color: #9a594a; }
+.settings-empty { padding: 20px 0; font-size: .875rem; }
+.selected-models { display: flex; flex-wrap: wrap; gap: 8px; }
+.selected-models:empty { display: none; }
+.selected-model-chip { display: inline-flex; align-items: center; gap: 9px; border: 1px solid #b9cba9; border-radius: 20px; padding: 7px 11px; background: #e9f1e1; color: #2d4e26; font-size: .875rem; text-align: left; overflow-wrap: anywhere; max-width: 100%; }
+.selected-model-chip svg { width: 15px; height: 15px; }
+.selected-model-chip:hover { background: #dce9d0; border-color: #8ea879; }
+.models-picker-field #model-counter { color: #315e29; font-size: .8125rem; }
+.models-picker-field select:disabled { opacity: 1; color: #67765e; background-color: #f2f6ed; cursor: default; }
+.model-chips .model-chip { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 1250px) {
+    .settings-panel { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+    .settings-card { padding: 20px 17px; }
+    .settings-card-heading { flex-direction: column; gap: 14px; }
+    .settings-card-heading .button { align-self: flex-start; }
+    .settings-row-actions .icon-button { min-width: 42px; min-height: 42px; }
+    .selected-model-chip { padding: 9px 12px; }
+}

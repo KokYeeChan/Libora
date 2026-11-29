@@ -6,8 +6,8 @@
 - Sessions use strict mode, cookie-only IDs, HttpOnly, SameSite=Lax, and Secure over HTTPS. Authentication regenerates the session ID and CSRF token. Idle sessions expire after 30 minutes and absolute sessions after eight hours. Separate installations have separate session-cookie names and application paths.
 - All state changes require POST, JSON, and a cryptographically random session-bound CSRF token. GET endpoints only read data; no CORS access is enabled.
 - Login and signup are rate-limited using atomic database counters, independently of the browser session. Rate-limit identifiers are HMAC hashes, and expired entries are cleaned up.
-- All application SQL values use prepared statements with native PDO prepares. Record updates and reads are scoped to the authenticated user. Collection ownership is checked before assignment; client-supplied user IDs are ignored.
-- Server validation enforces item type, content size, identifiers, strict boolean fields, tag limits, and one to five distinct approved model labels. Requests have a bounded body size and JSON depth.
+- All application SQL values use prepared statements with native PDO prepares. Record updates and reads are scoped to the authenticated user. Collection ownership and model-list membership are checked before assignment; client-supplied user IDs are ignored. Model mutations and item saves lock the account row in a transaction to avoid catalog changes racing item validation. Model renames update item references atomically, and deletion is rejected while references remain.
+- Server validation enforces item type, content size, identifiers, strict boolean fields, tag limits, and one to five distinct labels from the user's own model list. Model names are limited to 80 characters and each account can have up to 200 catalog entries. Requests have a bounded body size and JSON depth.
 - User content is rendered exclusively through text nodes, textContent, and form values. Saved HTML, Markdown, and skill instructions are never executed. There is no dynamic code evaluation, raw HTML rendering, file upload, or server-side outbound fetch.
 - CSP restricts scripts, styling, and connections to the same origin, disables embedding and plugins, and blocks base-tag injection. Responses set nosniff, no-referrer, permissions restrictions, and no-store. HTTPS responses include HSTS. PHP's version header is removed.
 - Non-loopback requests require HTTPS. Spoofed forwarded-protocol headers do not bypass that rule.
@@ -16,9 +16,9 @@
 
 ## Verification performed
 
-PHP syntax and JavaScript syntax checks; an integration suite with 44 assertions covering authentication, cookies, CSP, private cache headers, password hashing, CSRF, malformed requests, account isolation for items and collections, cross-account collection assignment, model and tag validation, safe content round trips, CRUD persistence, logout, and rate limiting. Tests run on a separate MariaDB database and leave the application's database untouched.
+PHP syntax and JavaScript syntax checks; an integration suite with 63 assertions covering authentication, cookies, CSP, private cache headers, password hashing, CSRF, malformed requests, account isolation for items, collections, and model catalogs, cross-account collection/model assignment, model and tag validation, safe content round trips, custom model creation and renaming, deletion protection for models in use, CRUD persistence, logout, and rate limiting. Tests run on a separate MariaDB database and leave the application's database untouched. Separate migration checks verify that backfilling the catalog and repeating the migration preserve existing selections.
 
-Browser QA covers signup, editing and saving a prompt, compatible model selection, search, list/grid layout, and responsive desktop/mobile rendering. Apache checks verify that private config, source, schema, tests, and Git files are not publicly accessible. See the latest task report for actual check outcomes; CI checks run independently when GitHub Actions is enabled.
+Browser QA covers signup, editing and saving a prompt, the model dropdown and five-selection limit, adding models and collections in Settings, search, list/grid layout, and responsive desktop/mobile rendering. Apache checks verify that private config, source, schema, tests, and Git files are not publicly accessible. See the latest task report for actual check outcomes; CI checks run independently when GitHub Actions is enabled.
 
 ## Deployment findings and limits
 

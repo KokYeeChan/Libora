@@ -8,6 +8,7 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 $root = dirname(__DIR__);
+require $root . '/app/migrations.php';
 if (is_file($root . '/config.local.php')) {
     fwrite(STDERR, "config.local.php already exists. No changes made.\n");
     exit(1);
@@ -59,7 +60,7 @@ try {
     // Deliberately refuse existing databases/users; setup never repurposes data.
     $pdo->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $pdo->exec("USE `$name`");
-    $pdo->exec(file_get_contents($root . '/database/schema.sql'));
+    migrateDatabase($pdo);
     $password = bin2hex(random_bytes(32));
     $account = $pdo->quote($appUser) . "@'localhost'";
     $pdo->exec('CREATE USER ' . $account . ' IDENTIFIED BY ' . $pdo->quote($password));

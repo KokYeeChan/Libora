@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-const MODEL_NAMES = ['GPT', 'Claude', 'Gemini', 'Llama', 'Mistral'];
+require_once __DIR__ . '/model-catalog.php';
 
 function ownedCollection(?int $id, int $userId): void
 {
@@ -39,8 +39,9 @@ function validateItem(array $body, int $userId): array
     if (!is_array($models) || !array_is_list($models) || count($models) < 1 || count($models) > 5) {
         throw new ApiError('Select between 1 and 5 compatible models.');
     }
+    $availableModels = array_column(modelCatalog($userId), 'name');
     foreach ($models as $model) {
-        if (!is_string($model) || !in_array($model, MODEL_NAMES, true)) {
+        if (!is_string($model) || !in_array($model, $availableModels, true)) {
             throw new ApiError('Select models from the available list.');
         }
     }
@@ -86,12 +87,14 @@ function libraryData(int $userId): array
         $row['models'] = json_decode($row['models'], true, 16, JSON_THROW_ON_ERROR);
         return $row;
     }, $statement->fetchAll());
-    return ['user' => $user, 'collections' => $collections, 'items' => $items, 'model_names' => MODEL_NAMES, 'csrf' => $_SESSION['csrf']];
+    $catalog = modelCatalog($userId);
+    return ['user' => $user, 'collections' => $collections, 'items' => $items, 'model_catalog' => $catalog, 'model_names' => array_column($catalog, 'name'), 'csrf' => $_SESSION['csrf']];
 }
 
 function createStarterLibrary(int $userId): void
 {
     $pdo = database();
+    createDefaultModels($pdo, $userId);
     $folders = [];
     $insertFolder = $pdo->prepare('INSERT INTO collections (user_id, name) VALUES (?, ?)');
     foreach (['Writing', 'Research', 'Engineering', 'Product & UX', 'Operations'] as $name) {

@@ -15,6 +15,7 @@ require dirname(__DIR__) . '/app/bootstrap.php';
         <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
         <link rel="stylesheet" href="assets/app.css">
         <link rel="stylesheet" href="assets/sage.css">
+        <link rel="stylesheet" href="assets/settings.css">
         <script src="assets/app.js" defer>
         </script>
     </head>
@@ -262,6 +263,10 @@ require dirname(__DIR__) . '/app/bootstrap.php';
                         </span>
                         Collections
                     </button>
+                    <button class="nav-button" data-view="settings">
+                        <span data-icon="settings"></span>
+                        Settings
+                    </button>
                 </nav>
                 <div class="sidebar-section-title">
                     <span>
@@ -487,6 +492,24 @@ require dirname(__DIR__) . '/app/bootstrap.php';
                     </div>
                     <div id="collections-grid" class="collections-grid" hidden>
                     </div>
+                    <section id="settings-panel" class="settings-panel" aria-label="Library settings" hidden>
+                        <section class="settings-card" aria-labelledby="models-settings-heading">
+                            <div class="settings-card-heading">
+                                <div><h2 id="models-settings-heading">AI models</h2><p>Your personal list for prompts and skills. Select up to five per item.</p></div>
+                                <button id="settings-add-model" class="button primary" type="button"><span data-icon="plus"></span>Add model</button>
+                            </div>
+                            <div id="settings-models" class="settings-list"></div>
+                            <p class="field-hint">Renaming updates your saved items. Models in use cannot be deleted until removed from those items.</p>
+                        </section>
+                        <section class="settings-card" aria-labelledby="collections-settings-heading">
+                            <div class="settings-card-heading">
+                                <div><h2 id="collections-settings-heading">Collections</h2><p>Organize your library around the way you work.</p></div>
+                                <button id="settings-add-collection" class="button secondary" type="button"><span data-icon="plus"></span>Add collection</button>
+                            </div>
+                            <div id="settings-collections" class="settings-list"></div>
+                            <p class="field-hint">Deleting a collection keeps its prompts and skills in your library as Unfiled.</p>
+                        </section>
+                    </section>
                     <footer class="workspace-footer">
                         <span>
                             Good work starts with a good prompt.
@@ -592,19 +615,12 @@ require dirname(__DIR__) . '/app/bootstrap.php';
                             </span>
                         </div>
                     </div>
-                    <fieldset class="models-fieldset">
-                        <legend>
-                            Compatible models
-                            <span id="model-counter">
-                                0/5
-                            </span>
-                        </legend>
-                        <p class="field-hint">
-                            Choose 1–5 models this works well with.
-                        </p>
-                        <div id="model-options" class="model-options">
-                        </div>
-                    </fieldset>
+                    <div class="field models-picker-field">
+                        <label for="item-model-picker">Compatible models <span id="model-counter" class="optional" aria-live="polite">0/5</span></label>
+                        <select id="item-model-picker" aria-describedby="model-picker-hint"></select>
+                        <div id="model-options" class="selected-models" aria-label="Selected models"></div>
+                        <p id="model-picker-hint" class="field-hint">Choose 1–5 models. Manage this list in Settings.</p>
+                    </div>
                     <label class="favorite-field">
                         <input id="item-favorite" type="checkbox">
                         <span data-icon="star">
@@ -656,6 +672,24 @@ require dirname(__DIR__) . '/app/bootstrap.php';
                     <button class="button primary" type="submit">
                         Save collection
                     </button>
+                </div>
+            </form>
+        </dialog>
+        <dialog id="model-dialog" class="dialog small-dialog" aria-labelledby="model-heading">
+            <form id="model-form">
+                <div class="dialog-header">
+                    <h2 id="model-heading">Add model</h2>
+                    <button type="button" class="icon-button" data-close="model-dialog" aria-label="Close model editor"><span data-icon="close"></span></button>
+                </div>
+                <div class="dialog-body">
+                    <p class="muted">Add any model name you use, such as GPT-6.2 Sol or Gemini Carbon.</p>
+                    <input id="model-id" type="hidden">
+                    <div class="field"><label for="model-name">Model name</label><input id="model-name" required maxlength="80" placeholder="e.g. GPT-6.2 Sol"></div>
+                    <p id="model-error" class="form-error" role="alert" hidden></p>
+                </div>
+                <div class="dialog-footer">
+                    <button type="button" class="button secondary" data-close="model-dialog">Cancel</button>
+                    <button type="submit" class="button primary">Save model</button>
                 </div>
             </form>
         </dialog>
